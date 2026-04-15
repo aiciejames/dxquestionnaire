@@ -1,0 +1,228 @@
+<template>
+  <div>
+    <v-card elevation="1">
+      <v-card-title>
+        {{ title }}
+      </v-card-title>
+      <ValidationObserver ref="formObserver" v-slot="{ handleSubmit }"> 
+      <v-form ref="form" @submit.prevent="handleSubmit(saveForm)" :disabled="overlay||isClosed">
+      <v-card-text>
+        <p class="subtitle-1">
+          Does your institution have a
+          <v-menu
+            v-model="dialog_menu"
+            :close-on-content-click="false"
+            :nudge-width="200"
+            max-width="400px"
+            offset-x
+            transition="fab-transition"
+          >
+            <template v-slot:activator="{ on: menu, attrs }">
+              <v-tooltip top>
+                <template v-slot:activator="{ on: tooltip }">
+                  <a v-bind="attrs" v-on="{ ...tooltip, ...menu }" class="btn font-weight-bold primary--text"> Business Continuity Plan </a>
+                </template>
+                <span>Click to view definition/examples</span>
+              </v-tooltip>
+            </template>
+
+            <v-card color="blue lighten-3">
+              <v-card-text>
+                <p class="mb-0">
+                  Refers to documented procedures that guide an organization to respond, recover, resume and restore itself to a pre-defined level of operation following a disruption (ISO 22300:2018).
+                </p>
+              </v-card-text>
+
+              <v-divider></v-divider>
+              <v-card-actions>
+                <v-spacer></v-spacer>
+                <v-btn
+                  color="primary"
+                  text
+                  @click="dialog_menu = false"
+                >
+                  Close
+                </v-btn>
+              </v-card-actions>
+            </v-card>
+          </v-menu>
+          ?
+        </p>
+        <ValidationProvider v-slot="{ errors }" name="Response for this question" rules="required" class="w-100">
+        <v-radio-group
+          :error-messages="errors"
+          column
+          v-model="response_form.value"
+        >
+          <v-radio
+            label="Yes"
+            value="Yes"
+          ></v-radio>
+          <v-radio
+            label="No"
+            value="No"
+          ></v-radio>
+        </v-radio-group>
+        </ValidationProvider>
+      </v-card-text>
+      </v-form>
+      </ValidationObserver>
+    </v-card>
+    <v-overlay
+      :value="overlay"
+      >
+      <v-progress-circular
+        indeterminate
+        size="64"
+      ></v-progress-circular>
+    </v-overlay>
+  </div>
+</template>
+
+<script>
+import { EventBus } from '@/event_bus';
+import { extend, setInteractionMode, } from "vee-validate";
+import { required, email, min, max, confirmed, digits } from "vee-validate/dist/rules";
+
+setInteractionMode('eager')
+
+extend('required', {
+  ...required,
+  message: '{_field_} is required',
+})
+
+export default {
+  name: 'Question_6_2',
+
+  data() {
+    return {
+      column: null,
+      title: '6.2 Availability of Business Continuity Plan',
+      subtitle: 'The Business Continuity Plan of our institution is in-placed.',
+
+      previous: '/client/survey/form/section_6/1',
+      next: '/client/survey/form/section_6/3',
+
+      dialog_menu: false,
+      response_form: {
+        value: null,
+      },
+
+      overlay: false,
+    };
+  },
+
+  computed: {
+    FORM_DATA(){
+      return this.$store.getters.GET_FORM_DATA;
+    },
+    isClosed(){
+      if(this.FORM_DATA && this.FORM_DATA.form_status && !this.FORM_DATA.form_status.status){
+        return true;
+      }
+
+      return false;
+    },
+  
+  },
+
+  watch: {
+    response_form: {
+      deep: true,
+      handler() {
+        console.log();
+        // this.saveReponse_6_2();
+      },
+    },
+  },
+
+        
+  beforeDestroy() {
+    EventBus.$off('validateForm');
+  },
+
+  mounted() {
+    this.setNavigationButtons();
+    this.activateEventListener();
+  },
+
+  created() {
+    this.getResponse_6_2();
+  },
+
+  methods: {
+    setNavigationButtons(){
+      this.$store.commit('SET_NAVIGATION_BUTTONS', { previous: this.previous, next: this.next, section: 6 })
+    },
+
+
+    activateEventListener(){
+      EventBus.$on('validateForm', (val) => {
+        this.$router.push(val);
+
+        // try {        
+        //   this.$refs.formObserver.validate().then((res) => {
+        //     if(res){
+        //       this.saveReponse_6_2(true)
+        //       .then(() => {
+        //         this.$router.push(val);
+        //       })
+        //     }
+        //   })
+        // } catch (error) {
+        //   console.log(error); 
+        // }
+      });
+    },
+
+
+    formatResponse(value){
+      try {
+        this.response_form.value = value.find((val) => val.question_id == 28).answer;
+      } catch (error) {
+        console.log(error);
+      }
+    },
+
+    getResponse_6_2(){
+      this.overlay = true;
+      setTimeout(() => {
+        this.overlay = false;
+      }, 1000);
+      // this.overlay = true;
+      // this.$store.dispatch('getResponse_6_2')
+      // .then((response) => {
+      //   this.overlay = false;
+      //   this.formatResponse(response.data.response);
+      // })
+      // .catch((error) => {
+      //   this.overlay = false;
+      //   console.log(error);
+      // })
+    },
+
+
+    saveReponse_6_2(){
+      return new Promise((resolve, reject) => {   
+        this.overlay = true;
+        this.$store.dispatch('saveReponse_6_2', this.response_form)
+        .then((response) => {
+          this.overlay = false;
+          resolve(response);
+        })
+        .catch((error) => {
+          this.overlay = false;
+          EventBus.$emit('showAlert', { status: true, type: 'error', message: `An error occured while saving your response! Please try again later`});
+          reject(error);
+        })
+      })
+    }
+  },
+};
+</script>
+
+<style lang="scss" scoped>
+  thead > tr > th{
+    border: 1px solid grey !important;
+  }
+</style>
